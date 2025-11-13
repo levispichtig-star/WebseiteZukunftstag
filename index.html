@@ -18,6 +18,26 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            font-size: 2.5em;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.15);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            pointer-events: none;
+            line-height: 1.5;
+            overflow: hidden;
+            z-index: 0;
         }
 
         .container {
@@ -28,6 +48,8 @@
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             max-width: 600px;
             width: 90%;
+            position: relative;
+            z-index: 1;
         }
 
         h1 {
@@ -101,7 +123,7 @@
         <div class="button-group">
             <button class="button" onclick="toggleGif(1)">Katze</button>
             <button class="button" onclick="toggleGif(2)">SpongeBob</button>
-            <button class="button" onclick="toggleGif(3)">67</button>
+            <button class="button" onclick="toggleGif(3)">67</button>`n            <button class="button" onclick="location.href='minigame.html'">Mini Game</button>
         </div>
         
         <div id="gifContainer1" class="gifContainer">
@@ -118,6 +140,35 @@
     </div>
 
     <script>
+        // Erstelle den Levi-Hintergrund mit Loop
+        function createLeviBackground() {
+            const bodyBefore = document.createElement('div');
+            bodyBefore.style.position = 'fixed';
+            bodyBefore.style.top = '0';
+            bodyBefore.style.left = '0';
+            bodyBefore.style.width = '100vw';
+            bodyBefore.style.height = '100vh';
+            bodyBefore.style.fontSize = '2.5em';
+            bodyBefore.style.fontWeight = 'bold';
+            bodyBefore.style.color = 'rgba(255, 255, 255, 0.15)';
+            bodyBefore.style.whiteSpace = 'pre-wrap';
+            bodyBefore.style.wordWrap = 'break-word';
+            bodyBefore.style.pointerEvents = 'none';
+            bodyBefore.style.lineHeight = '1.5';
+            bodyBefore.style.overflow = 'hidden';
+            bodyBefore.style.zIndex = '0';
+            
+            // Loop-Logik: Levi 100+ mal wiederholen
+            let leviText = '';
+            for (let i = 0; i < 500; i++) {
+                leviText += 'levi ';
+            }
+            bodyBefore.textContent = leviText;
+            document.body.insertBefore(bodyBefore, document.body.firstChild);
+        }
+
+        createLeviBackground();
+
         function toggleGif(buttonNum) {
             const gifContainer = document.getElementById('gifContainer' + buttonNum);
             // Alle anderen GIFs verstecken

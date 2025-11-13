@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temple Run - Zukunftstag Levi</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 900px;
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+        }
+
+        header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        h1 { font-size: 1.4rem; color: #222; }
+
+        #hud { display:flex; gap:12px; align-items:center; }
+        #score { font-weight: bold; color:#333; }
+
+        #canvasWrap { position: relative; margin-top: 12px; }
+        canvas { width:100%; height: 420px; display:block; background: linear-gradient(180deg,#dff1ff 0%, #b6e0ff 100%); border-radius:8px; }
+
+        .controls { margin-top: 12px; display:flex; gap:8px; justify-content:center; }
+        .ctrl-btn {
+            padding: 10px 16px; border-radius:8px; background:linear-gradient(135deg,#667eea,#764ba2);
+            color:#fff; border:none; font-weight:600; box-shadow:0 6px 18px rgba(102,126,234,0.3); cursor:pointer;
+        }
+
+        .touch-controls { position:absolute; right:12px; bottom:12px; display:flex; flex-direction:column; gap:8px; z-index:5 }
+        .touch-btn { width:48px; height:48px; border-radius:8px; background:rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:bold; }
+
+        .footer { display:flex; gap:8px; justify-content:center; margin-top:12px; }
+        .small { font-size:0.9rem; color:#555 }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header>
+            <h1>Temple Run — Levi Edition</h1>
+            <div id="hud">
+                <div id="score">Punkte: <span id="scoreValue">0</span></div>
+                <button class="ctrl-btn" id="restartBtn">Neu Starten</button>
+                <button class="ctrl-btn" id="backBtn">Zurück</button>
+            </div>
+        </header>
+
+        <div id="canvasWrap">
+            <canvas id="gameCanvas" width="900" height="420"></canvas>
+            <div class="touch-controls" id="touchControls">
+                <div class="touch-btn" id="touchUp">↑</div>
+                <div style="display:flex;gap:8px">
+                    <div class="touch-btn" id="touchLeft">←</div>
+                    <div class="touch-btn" id="touchRight">→</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="small">Benutze Pfeiltasten (← →) zum Wechseln der Bahn und Leertaste / ↑ zum Springen. Touch: Buttons.</div>
+        </div>
+    </div>
+
+    <script>
+        // --- Game constants/settings ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('scoreValue');
+        const restartBtn = document.getElementById('restartBtn');
+        const backBtn = document.getElementById('backBtn');
+
+        let W = canvas.width; let H = canvas.height;
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.floor(rect.width);
+            canvas.height = Math.floor(rect.height);
+            W = canvas.width; H = canvas.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // lanes (3 lanes)
+        const lanes = 3;
+        function laneX(i) { return Math.floor((W/ (lanes+1)) * (i+1) ); }
+
+        // player
+        const player = {
+            lane: 1, // 0..2
+            x: 0, y: 0,
+            w: 48, h: 64,
+            vy: 0,
+            jumping: false,
+            groundedY: 0
+        };
+
+        // obstacles
+        let obstacles = [];
+        let spawnTimer = 0;
+        let spawnInterval = 1200; // ms
+
+        // gameplay
+        let last = performance.now();
+        let running = false;
+        let score = 0;
+        let speed = 3.0; // obstacle speed
+
+        function resetGame() {
+            obstacles = [];
+            spawnTimer = 0;
+            score = 0;
+            speed = 3.0;
+            player.lane = 1;
+            player.vy = 0;
+            player.jumping = false;
+            running = true;
+            last = performance.now();
+        }
+
+        function goBack() { location.href = 'index.html'; }
+
+        // draw helpers
+        function drawRoundedRect(x,y,w,h,r,color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x+r,y);
+            ctx.arcTo(x+w,y,x+w,y+h,r);
+            ctx.arcTo(x+w,y+h,x,y+h,r);
+            ctx.arcTo(x,y+h,x,y,r);
+            ctx.arcTo(x,y,x+w,y,r);
+            ctx.fill();
+        }
+
+        function spawnObstacle() {
+            const lane = Math.floor(Math.random()*lanes);
+            const size = 40 + Math.random()*40;
+            obstacles.push({ x: W + 60, lane, w: size, h: size, passed:false });
+        }
+
+        function update(dt) {
+            // player position
+            const ground = H - 70;
+            player.groundedY = ground - player.h/2;
+            // horizontal: follow lane
+            const targetX = laneX(player.lane) - player.w/2;
+            player.x += (targetX - player.x) * 0.3;
+
+            // jumping physics
+            if (player.jumping) {
+                player.vy += 1600 * dt; // gravity
+                player.y += player.vy * dt;
+                if (player.y >= player.groundedY) {
+                    player.y = player.groundedY; player.jumping = false; player.vy = 0;
+                }
+            } else {
+                player.y = player.groundedY;
+            }
+
+            // obstacles
+            for (let ob of obstacles) {
+                ob.x -= speed * dt * 60;
+            }
+            // spawn
+            spawnTimer += dt*1000;
+            if (spawnTimer > spawnInterval) {
+                spawnTimer = 0;
+                spawnInterval = 700 + Math.random()*900;
+                spawnObstacle();
+            }
+
+            // remove offscreen
+            obstacles = obstacles.filter(o => o.x + o.w > -50);
+
+            // increase difficulty slowly
+            speed += 0.0005 * dt * 1000;
+
+            // scoring by time
+            score += dt * 10;
+            scoreEl.textContent = Math.floor(score);
+
+            // collisions
+            for (let ob of obstacles) {
+                const obX = ob.x;
+                const obY = H - 70 - ob.h/2;
+                const px = player.x;
+                const py = player.y;
+                if (px < obX + ob.w && px + player.w > obX && py < obY + ob.h && py + player.h > obY) {
+                    // collision!
+                    running = false;
+                }
+            }
+        }
+
+        function render() {
+            ctx.clearRect(0,0,W,H);
+            // ground
+            ctx.fillStyle = '#7fb3ff';
+            ctx.fillRect(0,H-80,W,80);
+
+            // lanes markers
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 2;
+            for (let i=0;i<lanes;i++){
+                const x = laneX(i);
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H-80); ctx.stroke();
+            }
+
+            // player
+            drawRoundedRect(player.x, player.y, player.w, player.h, 8, '#ffdd57');
+            ctx.fillStyle = '#000'; ctx.font = '18px sans-serif'; ctx.textAlign='center'; ctx.fillText('levi', player.x + player.w/2, player.y + player.h/2 + 6);
+
+            // obstacles
+            for (let ob of obstacles) {
+                const obX = ob.x;
+                const obY = H - 70 - ob.h/2;
+                drawRoundedRect(obX, obY, ob.w, ob.h, 6, '#ff6b6b');
+            }
+
+            if (!running) {
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(0,0,W,H);
+                ctx.fillStyle = '#fff';
+                ctx.font = '32px sans-serif'; ctx.textAlign='center';
+                ctx.fillText('Game Over', W/2, H/2 - 8);
+                ctx.font = '18px sans-serif'; ctx.fillText('Drücke Neu Starten oder Leertaste um erneut zu spielen', W/2, H/2 + 24);
+            }
+        }
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - last)/1000);
+            last = now;
+            if (running) update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // controls
+        document.addEventListener('keydown', (e)=>{
+            if (e.code === 'ArrowLeft') { player.lane = Math.max(0, player.lane-1); }
+            if (e.code === 'ArrowRight') { player.lane = Math.min(lanes-1, player.lane+1); }
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                if (!player.jumping) { player.jumping = true; player.vy = -650; }
+                if (!running) resetGame();
+            }
+        });
+
+        // touch buttons
+        document.getElementById('touchLeft').addEventListener('touchstart', ()=>{ player.lane = Math.max(0, player.lane-1); });
+        document.getElementById('touchRight').addEventListener('touchstart', ()=>{ player.lane = Math.min(lanes-1, player.lane+1); });
+        document.getElementById('touchUp').addEventListener('touchstart', ()=>{ if(!player.jumping){ player.jumping = true; player.vy = -650; } if(!running) resetGame(); });
+
+        // buttons
+        restartBtn.addEventListener('click', ()=> resetGame());
+        backBtn.addEventListener('click', ()=> goBack());
+
+        // initial layout & start
+        function init() {
+            // position player at lane center
+            player.x = laneX(player.lane) - player.w/2;
+            player.y = H - 70 - player.h/2;
+            resetGame();
+            requestAnimationFrame(gameLoop);
+        }
+        init();
+
+        // accessibility: click canvas to jump
+        canvas.addEventListener('click', ()=>{ if(!player.jumping) { player.jumping = true; player.vy = -650; } if(!running) resetGame(); });
+
+    </script>
+</body>
+</html>
