@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zukunftstag Levi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            text-align: center;
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+
+        .button:active {
+            transform: translateY(-1px);
+        }
+
+        .gifContainer {
+            margin-top: 40px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .gifContainer.show {
+            display: block;
+        }
+
+        .gifContainer img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Zukunftstag Levi</h1>
+        <div class="button-group">
+            <button class="button" onclick="toggleGif(1)">Katze</button>
+            <button class="button" onclick="toggleGif(2)">SpongeBob</button>
+            <button class="button" onclick="toggleGif(3)">67</button>
+        </div>
+        
+        <div id="gifContainer1" class="gifContainer">
+            <img id="gif1" src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ3Vnbzg1b3g0M3hmYmQwZ2VyMWFpbnVhN2xudGZqZmNkd2dxdzB2YSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/VbnUQpnihPSIgIXuZv/giphy.gif" alt="GIF 1">
+        </div>
+        
+        <div id="gifContainer2" class="gifContainer">
+            <img id="gif2" src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExaTgyeWN2aDg1czM1NHZ5dTR3eGhuaHZndWdydnZuZmtrNXhueGNxeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/90FH7I3McAQ7u/giphy.gif" alt="GIF 2">
+        </div>
+        
+        <div id="gifContainer3" class="gifContainer">
+            <img id="gif3" src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExdDNwZmM4eDg2ZnVsNWllMTBhZHN3aHd6ajJ1cHQxaXFicGx2Z2phMSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/8rN9VXNb7dfU792YQt/giphy.gif" alt="GIF 3">
+        </div>
+    </div>
+
+    <script>
+        function toggleGif(buttonNum) {
+            const gifContainer = document.getElementById('gifContainer' + buttonNum);
+            // Alle anderen GIFs verstecken
+            for (let i = 1; i <= 3; i++) {
+                const container = document.getElementById('gifContainer' + i);
+                if (i !== buttonNum) {
+                    container.classList.remove('show');
+                } else {
+                    container.classList.toggle('show');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
